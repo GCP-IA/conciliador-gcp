@@ -472,11 +472,11 @@ function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(see
 const r2=x=>Math.round(x*100)/100;
 
 function realGenerate(p){const R=rng(hash(p.id)),m=+p.id.slice(5),ix=m-1,recs=[];let batch=480000+m*1000,doc=12000+m*500;
- COMPANIES.forEach(co=>{const cd=REALG.D[co.id];if(!cd)return;REALG.G.forEach(([obj])=>{const row=cd[obj];if(!row)return;const [ini,gl,ax]=row;if(!gl.some(v=>v!=null))return;if(!p.base&&gl[ix]==null)return;
+ COMPANIES.forEach(co=>{const cd=REALG.D[co.id];if(!cd)return;REALG.G.forEach(([obj])=>{const row=cd[obj];if(!row)return;const [ini,gl,ax]=row;if(!gl.some(v=>v!=null))return;
   const g=p.base?(ini||0):(gl[ix]??0),a=null,pend=true;
   const lines=[],n=2+Math.floor(R()*3);for(let i=0;i<n;i++)lines.push({doc:doc++,dct:R()<.5?'JE':'PV',batch:batch++,fecha:`${p.id}-${String(3+Math.floor(R()*25)).padStart(2,'0')}`,desc:'Alta de activo',monto:r2(Math.abs(g)*(.002+.01*R())),gl:'P',af:'P',activo:String(100000+Math.floor(R()*90000))});
   const ts=`0${3+Math.floor(R()*3)}/${String(+p.id.slice(5)+1).padStart(2,'0')}/${p.id.slice(2,4)} 0${8+Math.floor(R()*2)}:${10+Math.floor(R()*49)}`,ru=respOf(co.id),ruid=ru?usr(ru):'sistema';
-  recs.push({key:co.id+'|'+obj,co:co.id,obj,ini:ini||0,mes:0,aux:pend?0:(a??0),gl:g,glLive:g,lines,partidas:[],wf:'Pendiente de archivo',marca:null,uploads:pend?[]:[{v:1,user:ruid,ts,file:`AUX_AF_${co.id}_${p.id}.xlsx`,rows:20+Math.floor(R()*200),net:a??0,rep:false}],first:''})})});return recs}
+  recs.push({key:co.id+'|'+obj,co:co.id,obj,noGl:!p.base&&gl[ix]==null,ini:ini||0,mes:0,aux:pend?0:(a??0),gl:g,glLive:g,lines,partidas:[],wf:'Pendiente de archivo',marca:null,uploads:pend?[]:[{v:1,user:ruid,ts,file:`AUX_AF_${co.id}_${p.id}.xlsx`,rows:20+Math.floor(R()*200),net:a??0,rep:false}],first:''})})});return recs}
 function generate(p){if(typeof REALG!=='undefined'&&REALG)return realGenerate(p);
  const R=rng(hash(p.id)),recs=[],day=d=>p.id+'-'+String(d).padStart(2,'0');
  const scen={};(SCEN[p.id]||[]).forEach(([c,o,s])=>scen[c+'|'+o]=s);
@@ -568,8 +568,8 @@ mnIds(MENU);
 (function afReset(){if(CFG.afReset1)return;PERIODS.forEach(p=>(S.data[p.id]||[]).forEach(r=>{r.uploads=[];r.aux=0;r.partidas=[];r.marca=null;r.wf='Pendiente de archivo'}));S.files=(S.files||[]).filter(f=>!/AUX_AF_|Carga de archivos AF/.test(f.name||''));CFG.afReset1=1;try{persist()}catch(e){}})();
 (function glSync(){if(typeof REALG==='undefined'||!REALG)return;
  PERIODS.forEach(p=>{const fr=generate(p),cur=S.data[p.id];if(!Array.isArray(cur)){S.data[p.id]=fr;return}const m=new Map(fr.map(r=>[r.key,r]));
-  cur.forEach(r=>{const f=m.get(r.key);if(!f)return;r.gl=f.gl;r.glLive=f.gl;r.ini=f.ini;m.delete(r.key)});m.forEach(f=>cur.push(f))});
- const ids=PERIODS.map(p=>p.id).sort();ids.forEach((pid,i)=>{const prev=i?S.data[ids[i-1]]:null;S.data[pid].forEach(r=>{const pr=prev&&prev.find(x=>x.key===r.key);r.mes=r2(r.gl-(pr?pr.gl:r.ini));
+  cur.forEach(r=>{const f=m.get(r.key);if(!f)return;r.gl=f.gl;r.glLive=f.gl;r.ini=f.ini;r.noGl=f.noGl;m.delete(r.key)});m.forEach(f=>cur.push(f))});
+ const ids=PERIODS.map(p=>p.id).sort();ids.forEach((pid,i)=>{const prev=i?S.data[ids[i-1]]:null;S.data[pid].forEach(r=>{const pr=prev&&prev.find(x=>x.key===r.key);r.mes=r.noGl?0:r2(r.gl-(pr?pr.gl:r.ini));
   const ex=(r.lines||[]).filter(l=>l.ex),nx=(r.lines||[]).filter(l=>!l.ex),target=r2(r.mes-ex.reduce((s,l)=>s+l.monto,0));
   if(nx.length){const sn=nx.reduce((s,l)=>s+l.monto,0);if(Math.abs(sn)>0.005){const f=target/sn;nx.forEach(l=>l.monto=r2(l.monto*f))}else nx.forEach((l,k)=>l.monto=k===nx.length-1?target:0);const res=r2(target-nx.reduce((s,l)=>s+l.monto,0));nx[nx.length-1].monto=r2(nx[nx.length-1].monto+res)}})})})();
 (function fmt99(){if(CFG.fmt99)return;FORMATS.forEach(f=>f.cols.forEach(c=>{if(c.calc===ALTAS_F_OLD)c.calc=ALTAS_F}));const i=FORMATS.findIndex(f=>f.id==='f3'),d=FORMAT_DEFAULTS.find(f=>f.id==='f3');if(d){const n=JSON.parse(JSON.stringify(d));if(i>=0)FORMATS[i]=n;else FORMATS.push(n)}CFG.fmt99=1})();
@@ -680,10 +680,10 @@ function md(){return S.mod==='CXC'?S.dataAR:S.mod==='CXP'?S.dataAP:S.mod==='SO'?
 const dmy=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
 const AR_SCOPE=(()=>{const o={};Object.values(REAL_AR.gl).forEach(g=>Object.entries(g).forEach(([co,a])=>{const s=new Set(o[co]||[]);Object.keys(a).forEach(k=>s.add(k));o[co]=[...s].sort()}));Object.entries((CFG.accInc||{}).CXC||{}).forEach(([co,L])=>{o[co]=[...new Set([...(o[co]||[]),...L.map(x=>x.ob)])].sort()});return o})();
 function arAux(pid,co){const up=((S.arUp||{})[pid]||{})[co];if(up)return {acc:up.acc,ts:up.ts,user:up.user,file:up.file,v:up.v||1};const a=(REAL_AR.aux[pid]||{})[co];if(!a)return null;return {acc:Object.fromEntries(Object.entries(a).map(([ob,[s,n]])=>[ob,{s,n}])),ts:pid==='2026-08'?'23/10/26 16:13':'23/10/26 15:17',user:'omiranda',file:`${pid}_Auxiliar_CxC.xlsx`}}
-function arGenerate(p){const recs=[],gp=REAL_AR.gl[p.id]||REAL_AR.gl['2026-09'];
+function arGenerate(p){const recs=[],gp=REAL_AR.gl[p.id]||{};
  Object.entries(AR_SCOPE).forEach(([co,obs])=>{const ax=arAux(p.id,co);obs.forEach(ob=>{const g=r2(((gp[co]||{})[ob])||0),a=ax&&ax.acc[ob];
-  recs.push({key:co+'|'+ob,co,obj:ob,ini:0,mes:0,aux:ax?(a?a.s:0):0,gl:g,glLive:g,lines:[],partidas:[],wf:ax?'Archivo cargado':'Pendiente de archivo',marca:null,uploads:ax?[{v:ax.v||1,user:ax.user,ts:ax.ts,file:ax.file,rows:a?a.n:0,net:a?a.s:0,rep:(ax.v||1)>1}]:[],first:''})})});return recs}
-function arBuild(){S.dataAR={};PERIODS.forEach(p=>S.dataAR[p.id]=arGenerate(p));const ids=PERIODS.map(p=>p.id).sort();ids.forEach((pid,i)=>S.dataAR[pid].forEach(r=>{const pr=i?S.dataAR[ids[i-1]].find(x=>x.key===r.key):null,g0=((REAL_AR.gl['2025-12']||{})[r.co]||{})[r.obj]||0;r.mes=r2(r.gl-(pr?pr.gl:g0));r.ini=g0}));if(typeof applySnaps==='function')applySnaps()}
+  recs.push({key:co+'|'+ob,co,obj:ob,noGl:!gp[co],ini:0,mes:0,aux:ax?(a?a.s:0):0,gl:g,glLive:g,lines:[],partidas:[],wf:ax?'Archivo cargado':'Pendiente de archivo',marca:null,uploads:ax?[{v:ax.v||1,user:ax.user,ts:ax.ts,file:ax.file,rows:a?a.n:0,net:a?a.s:0,rep:(ax.v||1)>1}]:[],first:''})})});return recs}
+function arBuild(){S.dataAR={};PERIODS.forEach(p=>S.dataAR[p.id]=arGenerate(p));const ids=PERIODS.map(p=>p.id).sort();ids.forEach((pid,i)=>S.dataAR[pid].forEach(r=>{const pr=i?S.dataAR[ids[i-1]].find(x=>x.key===r.key):null,g0=((REAL_AR.gl['2025-12']||{})[r.co]||{})[r.obj]||0;r.mes=r.noGl?0:r2(r.gl-(pr?pr.gl:g0));r.ini=g0}));if(typeof applySnaps==='function')applySnaps()}
 arBuild();
 IDB.get('arUp-v2').then(v=>{if(v){S.arUp=v;arBuild();if(S.user)render()}});IDB.get('arNew-v1').then(v=>{if(v)S.arNew=v});IDB.get('apNew-v1').then(v=>{if(v)S.apNew=v});
 // Reportes auxiliares de CxC
@@ -758,10 +758,10 @@ const AP_BUCK=['Por vencer','1 a 30','31 a 60','61 a 90','Más de 90','Notas de 
 const AP_SCOPE=(()=>{const o={};Object.values(REAL_AP.gl).forEach(g=>Object.entries(g).forEach(([co,a])=>{const s=new Set(o[co]||[]);Object.keys(a).forEach(k=>s.add(k));o[co]=[...s].sort()}));Object.entries((CFG.accInc||{}).CXP||{}).forEach(([co,L])=>{o[co]=[...new Set([...(o[co]||[]),...L.map(x=>x.ob)])].sort()});return o})();
 function apAai(co,code){const a=REAL_AP.aai;return (a[co]||{})[code]||(a['00000']||{})[code]||null}
 function apAux(pid,co){const up=((S.apUp||{})[pid]||{})[co];if(up)return {acc:up.acc,ts:up.ts,user:up.user,file:up.file,v:up.v||1};const a=(REAL_AP.aux[pid]||{})[co];if(!a)return null;return {acc:Object.fromEntries(Object.entries(a).map(([ob,[s,n]])=>[ob,{s,n}])),ts:pid==='2026-08'?'24/10/26 12:39':'24/10/26 12:39',user:'omiranda',file:`${pid}_Cuentas por Pagar.xlsx`}}
-function apGenerate(p){const recs=[],gp=REAL_AP.gl[p.id]||REAL_AP.gl['2026-09'];
+function apGenerate(p){const recs=[],gp=REAL_AP.gl[p.id]||{};
  Object.entries(AP_SCOPE).forEach(([co,obs])=>{const ax=apAux(p.id,co);obs.forEach(ob=>{const g=r2(((gp[co]||{})[ob])||0),a=ax&&ax.acc[ob];if(((REAL_AP.extra||{})[co]||[]).includes(ob)&&!a)return;
-  recs.push({key:co+'|'+ob,co,obj:ob,ini:0,mes:0,aux:ax?(a?a.s:0):0,gl:g,glLive:g,lines:[],partidas:[],wf:ax?'Archivo cargado':'Pendiente de archivo',marca:null,uploads:ax?[{v:ax.v||1,user:ax.user,ts:ax.ts,file:ax.file,rows:a?a.n:0,net:a?a.s:0,rep:(ax.v||1)>1}]:[],first:''})})});return recs}
-function apBuild(){S.dataAP={};PERIODS.forEach(p=>S.dataAP[p.id]=apGenerate(p));const ids=PERIODS.map(p=>p.id).sort();ids.forEach((pid,i)=>S.dataAP[pid].forEach(r=>{const pr=i?S.dataAP[ids[i-1]].find(x=>x.key===r.key):null,g0=((REAL_AP.gl['2025-12']||{})[r.co]||{})[r.obj]||0;r.mes=r2(r.gl-(pr?pr.gl:g0));r.ini=g0}));if(typeof applySnaps==='function')applySnaps()}
+  recs.push({key:co+'|'+ob,co,obj:ob,noGl:!gp[co],ini:0,mes:0,aux:ax?(a?a.s:0):0,gl:g,glLive:g,lines:[],partidas:[],wf:ax?'Archivo cargado':'Pendiente de archivo',marca:null,uploads:ax?[{v:ax.v||1,user:ax.user,ts:ax.ts,file:ax.file,rows:a?a.n:0,net:a?a.s:0,rep:(ax.v||1)>1}]:[],first:''})})});return recs}
+function apBuild(){S.dataAP={};PERIODS.forEach(p=>S.dataAP[p.id]=apGenerate(p));const ids=PERIODS.map(p=>p.id).sort();ids.forEach((pid,i)=>S.dataAP[pid].forEach(r=>{const pr=i?S.dataAP[ids[i-1]].find(x=>x.key===r.key):null,g0=((REAL_AP.gl['2025-12']||{})[r.co]||{})[r.obj]||0;r.mes=r.noGl?0:r2(r.gl-(pr?pr.gl:g0));r.ini=g0}));if(typeof applySnaps==='function')applySnaps()}
 apBuild();
 IDB.get('apUp-v1').then(v=>{if(v){S.apUp=v;apBuild();if(S.user)render()}});
 /* ---------- Libro mayor del período, versiones de carga y cierre de cargas ---------- */
@@ -1339,7 +1339,7 @@ function vDetail(r){
 function ageDays(f){return Math.max(0,Math.round((new Date(per().end)-new Date(f))/864e5))}
 function canPrep(r){return (has('AUX.CARGAR')||has('CONC.MARCAR'))&&canSeeCo(r.co)&&r.wf==='Archivo cargado'}
 function acctPrev(r){const pid=prevPer(S.period);return pid?md()[pid].find(x=>x.key===r.key):null}
-function acctMov(r){const p=acctPrev(r);return p?r2(r.gl-p.gl):r.mes}
+function acctMov(r){if(r.noGl)return 0;const p=acctPrev(r);return p?r2(r.gl-p.gl):r.mes}
 function acctRow(r){const p=acctPrev(r),glm=acctMov(r),ld=hasAux(r),auxm=(()=>{if(!ld)return null;const m=auxPrevCo(r.co);return m?r2(r.aux-(m[r.obj]||0)):null})(),co=COMPANIES.find(c=>c.id===r.co);
  return {gl:r.gl,aux:ld?r.aux:null,dif:ld?r2(r.gl-r.aux):r.gl,glm,auxm,difm:ld?(auxm==null?null:r2(glm-auxm)):glm,est:!ld?'Pendiente de archivo':coLocked(S.mod,r.co)?'Cerrado':'Archivo cargado',ts:ld?(coLocked(S.mod,r.co)?coLocked(S.mod,r.co).ts:lastTs([r])):'',mon:co.mon}}
 function actSet(co,cta){const AX=auxF();if(!AX||!AX.cos.includes(co))return null;const ai=AX.cols.indexOf('Activo'),ci=AX.cols.indexOf('Cuenta'),st=new Set();AX.rows.forEach((rw,i)=>{if(AX.cos[i]===co&&(cta==null||rw[ci]===cta))st.add(rw[ai])});return st}
@@ -1402,7 +1402,7 @@ function prevPer(pid){const [y,m]=pid.split('-').map(Number);const d=m===1?`${y-
 function rptOpt(){S.rpt=S.rpt||{pais:'TODOS',co:''};const o=S.rpt;const avail=COMPANIES.filter(c=>canSeeCo(c.id)&&recs().some(r=>r.co===c.id)&&(o.pais==='TODOS'||c.pais===o.pais));if(o.co&&!avail.some(c=>c.id===o.co))o.co='';return {o,avail}}
 function rptData(){const {o,avail}=rptOpt(),cos=o.co?[o.co]:avail.map(c=>c.id),pid=prevPer(S.period),prev=pid?md()[pid]:null;
  let rows=COMPANIES.filter(c=>cos.includes(c.id)).sort((a,b)=>(a.pais==='NI'?0:1)-(b.pais==='NI'?0:1)||a.id.localeCompare(b.id)).map(c=>{const rr=recs().filter(r=>r.co===c.id),ld=rr.filter(hasAux),pend=!ld.length;
-  const gl=r2(rr.reduce((s,r)=>s+r.gl,0)),pr=prev?prev.filter(x=>x.co===c.id):[],glm=prev?r2(gl-pr.reduce((s,x)=>s+x.gl,0)):r2(rr.reduce((s,r)=>s+r.mes,0));
+  const gl=r2(rr.reduce((s,r)=>s+r.gl,0)),pr=prev?prev.filter(x=>x.co===c.id):[],glm=rr.length&&rr.every(r=>r.noGl)?0:prev?r2(gl-pr.reduce((s,x)=>s+x.gl,0)):r2(rr.reduce((s,r)=>s+r.mes,0));
   const aux=pend?null:r2(ld.reduce((s,r)=>s+r.aux,0));let auxm=null;if(!pend){const pm=auxPrevCo(c.id);if(pm)auxm=r2(aux-Object.values(pm).reduce((s,v)=>s+v,0))}
   const dif=pend?gl:r2(gl-aux);
   return {pais:PAISN[c.pais]||c.pais,pc:c.pais,cod:c.id,cia:c.corto,mon:c.mon,pend,gl,aux,dif,glm,auxm,difm:pend?glm:(auxm==null?null:r2(glm-auxm)),est:pend?'Pendiente de archivo':coLocked(S.mod,c.id)?'Cerrado':'Archivo cargado',ts:pend?'':(coLocked(S.mod,c.id)?coLocked(S.mod,c.id).ts:lastTs(ld)),mv:rr.some(moved)}});
@@ -1443,7 +1443,7 @@ function gerOpt(){S.rpt=S.rpt||{pais:'TODOS',co:''};const o=S.rpt,anyRec=c=>['CX
 function gerMod(m){const {o,avail}=gerOpt(),cos=avail.filter(c=>!o.co||c.id===o.co);if(m==='INV')return {m,inv:1,groups:[],n:0,ld:0,mons:[]};
  const sv=S.mod;S.mod=m;try{const cur=md()[S.period]||[],pid=prevPer(S.period),prev=pid?md()[pid]:null;
   const rows=cos.filter(c=>cur.some(r=>r.co===c.id)).sort((a,b)=>(a.pais==='NI'?0:1)-(b.pais==='NI'?0:1)||a.id.localeCompare(b.id)).map(c=>{const rr=cur.filter(r=>r.co===c.id),ld=rr.filter(hasAux),pend=!ld.length;
-   const gl=r2(rr.reduce((s,r)=>s+r.gl,0)),pr=prev?prev.filter(x=>x.co===c.id):[],glm=prev?r2(gl-pr.reduce((s,x)=>s+x.gl,0)):r2(rr.reduce((s,r)=>s+r.mes,0));
+   const gl=r2(rr.reduce((s,r)=>s+r.gl,0)),pr=prev?prev.filter(x=>x.co===c.id):[],glm=rr.length&&rr.every(r=>r.noGl)?0:prev?r2(gl-pr.reduce((s,x)=>s+x.gl,0)):r2(rr.reduce((s,r)=>s+r.mes,0));
    const aux=pend?null:r2(ld.reduce((s,r)=>s+r.aux,0));let auxm=null;if(!pend){const pm=auxPrevCo(c.id);if(pm)auxm=r2(aux-Object.values(pm).reduce((s,v)=>s+v,0))}
    return {co:c.id,pc:c.pais,pais:PAISN[c.pais]||c.pais,mon:c.mon,gl,aux,dif:pend?gl:r2(gl-aux),glm,auxm,difm:pend?glm:(auxm==null?null:r2(glm-auxm)),n:rr.length,ld:ld.length}});
   if(m==='SO')rows.forEach(r=>{r.glm=r.gl;r.auxm=r.aux;r.difm=r.aux==null?r.gl:r2(r.gl-r.aux);r.gl=r.aux=r.dif=null});
