@@ -439,7 +439,7 @@ AREAS.forEach(a=>{const u=USERS.find(x=>x.id===a.hist[0].u);if(u&&!u.area)u.area
 const DOMAINS=[{d:'casapellas.com',nota:'Confirmado'},{d:'demo.gcp',nota:'Solo para el prototipo'}];
 const UST={Activo:'b-ok',Invitado:'b-warn',Bloqueado:'b-bad',Inactivo:'b-neu'};
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-const PERIODS=Array.from({length:11},(_,i)=>{const m=i+1,mm=String(m).padStart(2,'0');return{id:`2026-${mm}`,label:`${MESES[i]} 2026`,end:new Date(Date.UTC(2026,m,0)).toISOString().slice(0,10),curso:`2026-${mm}`==='2026-11'}}).reverse();PERIODS.push({id:'2025-12',label:'Diciembre 2025 (montaje inicial)',end:'2025-12-31',curso:false,base:1});
+const PERIODS=Array.from({length:Math.max(11,new Date().getFullYear()>2026?12:new Date().getMonth()+1)},(_,i)=>{const m=i+1,mm=String(m).padStart(2,'0');return{id:`2026-${mm}`,label:`${MESES[i]} 2026`,end:new Date(Date.UTC(2026,m,0)).toISOString().slice(0,10),curso:`2026-${mm}`===`${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}`}}).reverse();PERIODS.push({id:'2025-12',label:'Diciembre 2025 (montaje inicial)',end:'2025-12-31',curso:false,base:1});
 const SCEN={'2026-07':[['00010','1603','exc'],['00010','1613','exc1'],['00012','1605','manual'],['00020','1602','unexpl'],['00022','1604','exc'],['00031','1603','manual'],['00030','1615','exc1']],
  '2026-06':[['00010','1603','exc'],['00020','1602','unexpl'],['00011','1604','manual']]};
 const MOVED={'2026-07':[['00011','1603',.004],['00021','1605',-.006]],'2026-06':[['00012','1602',.003]]};
@@ -628,7 +628,7 @@ function canSeeCo(co){const u=me();return isAdmin()||has('CIA.TODAS')||u.cos.inc
 function respOf(co){return USERS.find(u=>u.roles.includes('PREPARADOR')&&u.estado!=='Inactivo'&&u.cos.includes(co))}
 function areaOf(co){return AREAS.find(a=>a.act&&a.cos.includes(co))?.n||'Sin área asignada'}
 function respName(co){return respOf(co)?.name||'Sin asignar'}
-function canView(v){const u=me();if(!u)return false;
+function canView(v){const u=me();if(!u)return false;if(v==='balz')return isAdmin()||has('BAL.CARGAR');if(v==='balc')return true;
  if(v==='perfil'||v==='inicio'||isAdmin())return true;
  if(ADMV[v])return has(ADMV[v]);
  if(v==='dash')return u.mods.includes(v)&&has('DASH.VER');
@@ -766,7 +766,7 @@ apBuild();
 IDB.get('apUp-v1').then(v=>{if(v){S.apUp=v;apBuild();if(S.user)render()}});
 /* ---------- Libro mayor del período, versiones de carga y cierre de cargas ---------- */
 const GL_TS='05/11/2026 15:34';
-function glStep(){const p=per();return `<div class="msg ok" style="margin:0 0 6px"><strong>Libro mayor de ${p.label}${p.curso?' (en curso)':''}</strong>: saldos al ${fd(p.end)}, tomados de JDE el ${({'2026-10':'01/12/2026 17:20','2026-11':'04/12/2026 13:49'})[p.id]||GL_TS}.${p.curso?' El mes sigue abierto: los saldos pueden cambiar hasta el cierre.':''}</div>`}
+function glStep(){const p=per();return `<div class="msg ok" style="margin:0 0 6px"><strong>Libro mayor de ${p.label}${p.curso?' (en curso)':''}</strong>: saldos al ${fd(p.end)}, ${glSrcTxt(p.id)}.${p.curso?' El mes sigue abierto: los saldos pueden cambiar hasta el cierre.':''}</div>`}
 const UPM={CXC:{up:'arUp',hist:'arHist',idbUp:'arUp-v2',idbH:'arHist-v1',base:()=>REAL_AR,build:()=>arBuild(),aux:(p,c)=>arAux(p,c),tit:'Cuentas por Cobrar',file:p=>`${p}_Auxiliar_CxC.xlsx`,ts:p=>p==='2026-08'?'23/10/26 16:13':'23/10/26 15:17'},
  CXP:{up:'apUp',hist:'apHist',idbUp:'apUp-v1',idbH:'apHist-v1',base:()=>REAL_AP,build:()=>apBuild(),aux:(p,c)=>apAux(p,c),tit:'Cuentas por Pagar',file:p=>`${p}_Cuentas por Pagar.xlsx`,ts:()=>'24/10/26 12:39'},
  SO:{up:'soUp',hist:'soHist',idbUp:'soUp-v1',idbH:'soHist-v1',base:()=>REAL_SO,build:()=>soBuild(),aux:(p,c)=>soAux(p,c),tit:'Ventas',file:p=>`${p}_Facturacion.xls`,ts:()=>''}};
@@ -1248,10 +1248,10 @@ function render(){perGuard();afFill();
  renderNav();
  const m=$('#main');
  if(S.tab==='ia')S.tab='f0911';Object.values(S.data).forEach(arr=>arr.forEach(syncWf));Object.values(S.dataAR).forEach(arr=>arr.forEach(syncWf));Object.values(S.dataAP).forEach(arr=>arr.forEach(syncWf));
- m.innerHTML=vaBanner()+({afrep:vRepAux,afdet:vGen,bal:vBal,rpt:vRpt,inicio:vInicio,mnu:vMnu,home:vHome,af:vAF,integ:vInteg,upload:vUpload,dash:vDash,users:vUsers,dom:vDom,seg:vSeg,cfg:vCfg,cia:vCia,mon:vMon,are:vAre,map:vMap,log:vLog,perfil:vPerfil,so:vSO,sorep:vSoRep,soup:vSoUp,soint:vSoInt,cxc:vAF,cxcrep:vArRep,cxcup:vArUp,cxcint:vInteg,cxp:vAF,cxprep:vApRep,cxpup:vApUp,cxpint:vInteg,ger:vGer}[S.view])();
+ m.innerHTML=vaBanner()+({balz:vBalz,balc:vBalc,afrep:vRepAux,afdet:vGen,bal:vBal,rpt:vRpt,inicio:vInicio,mnu:vMnu,home:vHome,af:vAF,integ:vInteg,upload:vUpload,dash:vDash,users:vUsers,dom:vDom,seg:vSeg,cfg:vCfg,cia:vCia,mon:vMon,are:vAre,map:vMap,log:vLog,perfil:vPerfil,so:vSO,sorep:vSoRep,soup:vSoUp,soint:vSoInt,cxc:vAF,cxcrep:vArRep,cxcup:vArUp,cxcint:vInteg,cxp:vAF,cxprep:vApRep,cxpup:vApUp,cxpint:vInteg,ger:vGer}[S.view])();
  updateBell();
  m.querySelectorAll('.filters + .filters').forEach(f=>{const p=f.previousElementSibling;while(f.firstChild)p.appendChild(f.firstChild);f.classList.forEach(c=>p.classList.add(c));f.remove()});
- bindDrop();bindArDrop();bindApDrop();bindSoDrop();bindBal();persist();applyGrids();fitGrids();
+ bindDrop();bindArDrop();bindApDrop();bindSoDrop();bindBal();bindBz();persist();applyGrids();fitGrids();
  if(S.focusK){document.querySelector(`tr[data-k="${CSS.escape(S.focusK)}"]`)?.focus({preventScroll:true});S.focusK=null}}
 
 function vHome(){
@@ -2341,7 +2341,173 @@ document.addEventListener('dragover',e=>{const th=e.target.closest&&e.target.clo
 document.addEventListener('dragleave',e=>{const th=e.target.closest&&e.target.closest('th.gth');if(th)th.classList.remove('gdrop')});
 document.addEventListener('drop',e=>{const th=e.target.closest&&e.target.closest('th.gth');if(th&&S.gdrag&&th.dataset.gk===S.gdrag.k){e.preventDefault();const d=S.gdrag;S.gdrag=null;gmove(d.k,d.i,+th.dataset.ci)}});
 setTimeout(()=>applyZoom(zoomV()),0);
-if(window.__ME){S.user=window.__ME.id;S.navOpen={};S.recent=[];S.loginAt=Date.now();S.lastAct=Date.now();resetFilters();S.login={mode:'signin'};S.view=firstView();S.sel=null;S.up=null}
+
+/* ---------- Balanza de comprobación (One View): carga por compañía y cierre de período (v103, nube) ---------- */
+const BZ_OBJAG={'151001':'AG02','151002':'AG03','152001':'AG03','151003':'AG05','152002':'AG05','151004':'AG09','152003':'AG09','151005':'AG04','152004':'AG04','151006':'AG06','152005':'AG06','151008':'AG08','152006':'AG08','152007':'AG08'};
+const BZ_RT1=new Set('20635130 20467737 20468182 20468183 20468209 20482891 21213791 20459752 20459936 20810519 20464350 20482985 99999999 99999991 99999990 99999987 99999998 99999989 99999988 99999986'.split(' '));
+const BZ_RT7=new Set('20482886 20810523 99999997 99999995 99999993 99999996 99999994 99999992'.split(' '));
+const BZ_EXC={'00011':new Set('21143074 20815119 20815227'.split(' ')),'00012':new Set('21143074 20815119 20815227'.split(' '))};
+const BZ_AFSKIP=new Set(['00090','00091','00092']);
+const BZ_SO=new Set(['411001','411002','411003','421001','421002','421003','431001','431002','431003']);
+const BZ_COLS=['Cia','Id Cuenta','Unineg','Objeto','Cta Aux','Saldos Iniciales',...MESES];
+const BZ_MOD=[['AF','Activo Fijo'],['CXC','Cuentas por Cobrar'],['CXP','Cuentas por Pagar'],['SO','Ventas']];
+function fdt(iso){if(!iso)return '';const d=new Date(iso);if(isNaN(d))return String(iso);const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`}
+function bzLast(y){const n=new Date(),cy=n.getFullYear();return y<cy?12:y===cy?n.getMonth()+1:0}
+function bzScope(R,co){const s=new Set();Object.values((R&&R.gl)||{}).forEach(p=>Object.keys((p||{})[co]||{}).forEach(k=>s.add(k)));return [...s].sort()}
+function bzMatch(k,r){const i=k.indexOf('.');return i<0?r.obj===k:(r.obj===k.slice(0,i)&&r.sub===k.slice(i+1))}
+function bzAfG(co,r){let g=BZ_OBJAG[r.obj];if(!g)return null;if(co==='00030'&&r.obj==='152006')return null;if(BZ_EXC[co]&&BZ_EXC[co].has(r.aid))return null;if(BZ_RT1.has(r.aid))g='AG01';else if(BZ_RT7.has(r.aid))g='AG07';return g}
+/* Detalle de cuentas comprimido (gzip, base64) para trazabilidad */
+async function bzGz(rows){const cols=['Id Cuenta','Unineg','Objeto','Cta Aux','Saldos Iniciales',...MESES];try{if(typeof CompressionStream==='undefined')return null;const st=new Blob([JSON.stringify(rows)]).stream().pipeThrough(new CompressionStream('gzip')),buf=new Uint8Array(await new Response(st).arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=32768)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));return {formato:'gzip-base64-json',columnas:cols,filas:rows.length,gz:btoa(bin)}}catch(e){return null}}
+/* Saldo de cada mes con la lógica de la F0902: saldo inicial + movimientos de los meses hasta el mes */
+function bzCompute(co,rows){const z=()=>new Array(13).fill(0),A={AF:{},CXC:{},CXP:{},SO:{}},tot=z();
+ const hasAF=!!(REALG.D[co])&&!BZ_AFSKIP.has(co),arS=bzScope(REAL_AR,co),apS=bzScope(REAL_AP,co),hasSO=Object.values(REAL_SO.gl||{}).some(p=>p&&p[co]);
+ if(hasAF)Object.keys(REALG.D[co]).forEach(g=>A.AF[g]=z());arS.forEach(k=>A.CXC[k]=z());apS.forEach(k=>A.CXP[k]=z());
+ rows.forEach(r=>{const c=[r.ini];for(let i=0;i<12;i++)c.push(c[i]+r.mv[i]);for(let i=0;i<13;i++)tot[i]+=c[i];
+  if(hasAF){const g=bzAfG(co,r);if(g){const a=A.AF[g]=A.AF[g]||z();for(let i=0;i<13;i++)a[i]+=c[i]}}
+  arS.forEach(k=>{if(bzMatch(k,r)){const a=A.CXC[k];for(let i=0;i<13;i++)a[i]+=c[i]}});
+  apS.forEach(k=>{if(bzMatch(k,r)){const a=A.CXP[k];for(let i=0;i<13;i++)a[i]-=c[i]}});
+  if(hasSO&&BZ_SO.has(r.obj)){const a=A.SO[r.mcu]=A.SO[r.mcu]||z();for(let i=1;i<13;i++)a[i]-=r.mv[i-1]}});
+ const pick=(o,i,nz)=>{const x={};Object.keys(o).forEach(k=>{const v=r2(o[k][i]);if(!nz||Math.abs(v)>=0.005)x[k]=v});return x};
+ const out={v:1,mods:[hasAF&&'AF',arS.length&&'CXC',apS.length&&'CXP',hasSO&&'SO'].filter(Boolean),ini:{},m:{}};
+ if(hasAF)out.ini.AF=pick(A.AF,0);if(arS.length)out.ini.CXC=pick(A.CXC,0);if(apS.length)out.ini.CXP=pick(A.CXP,0);
+ for(let i=1;i<=12;i++){const x={tot:r2(tot[i])};if(hasAF)x.AF=pick(A.AF,i);if(arS.length)x.CXC=pick(A.CXC,i);if(apS.length)x.CXP=pick(A.CXP,i);if(hasSO)x.SO=pick(A.SO,i,true);out.m[i]=x}
+ return out}
+/* Saldo que la aplicación tiene hoy para la compañía, por módulo y mes */
+function bzActual(co,m,y){const pid=`${y}-${String(m).padStart(2,'0')}`,sum=o=>o?r2(Object.values(o).reduce((s,v)=>s+(v||0),0)):null;
+ const G=REALG.D[co];return {AF:G?r2(Object.values(G).reduce((s,row)=>s+((row[1]||[])[m-1]||0),0)):null,CXC:sum((REAL_AR.gl[pid]||{})[co]),CXP:sum((REAL_AP.gl[pid]||{})[co]),SO:sum((REAL_SO.gl[pid]||{})[co])}}
+async function bzRead(file){const B=S.bz,co=B.co,y=+S.period.slice(0,4);B.up={busy:1,name:file.name};render();
+ const num=v=>{if(typeof v==='number')return v;const x=parseFloat(String(v??'').replace(/,/g,''));return isNaN(x)?0:x};
+ let title='',H=null,ix=null,rows=[],bad=0,other=new Set(),fin=-1;
+ try{await xlsxRows(file,{onHeader:h=>{title=h.map(x=>String(x??'')).join(' ');if(h.some(x=>String(x??'').trim()==='Cia')){H=h.map(x=>String(x??'').trim())}return Array.from({length:Math.max(30,h.length)},(_,i)=>i)},
+  onRow:r=>{if(!H){const t=r.map(x=>String(x??'').trim());if(t.includes('Cia')&&t.includes('Objeto')){H=t}else if(!rows.length&&t.join('').trim()&&!title.match(/20\d\d/))title+=' '+t.join(' ');return}
+   if(!ix){ix={};BZ_COLS.forEach(k=>ix[k]=H.indexOf(k));fin=H.indexOf('Saldo Final')}
+   const cia=String(r[ix['Cia']]??'').trim();if(!cia||cia==='Cia')return;if(!/^\d{1,5}$/.test(cia))return;const c5=cia.padStart(5,'0');if(c5!==co){other.add(c5);return}
+   const x={aid:String(r[ix['Id Cuenta']]??'').trim(),mcu:String(r[ix['Unineg']]??'').trim(),obj:String(r[ix['Objeto']]??'').trim(),sub:String(r[ix['Cta Aux']]??'').trim(),ini:num(r[ix['Saldos Iniciales']]),mv:MESES.map(k=>num(r[ix[k]]))};
+   if(fin>=0&&String(r[fin]??'')!==''){const f=num(r[fin]);if(Math.abs(x.ini+x.mv.reduce((a,b)=>a+b,0)-f)>0.01)bad++}
+   rows.push(x)}})}
+ catch(e){B.up={err:`No se pudo leer ${file.name}: el archivo está dañado o no es un Excel válido. Ábralo en Excel, guárdelo de nuevo e intente otra vez.`,name:file.name};render();return}
+ const err=m=>{B.up={err:m,name:file.name};render()};
+ if(!H)return err('No se encontró el encabezado de la balanza (columna "Cia"). Use la Balanza de comprobación exportada de One View.');
+ const miss=BZ_COLS.filter(k=>H.indexOf(k)<0);if(miss.length)return err('Faltan columnas en la balanza: '+miss.join(', ')+'.');
+ const fy=(title.match(/(20\d\d)/)||[])[1];if(fy&&+fy!==y)return err(`La balanza es del año ${fy} y el período seleccionado es de ${y}. Cambie el período o cargue la balanza correcta.`);
+ if(!rows.length)return err(other.size?`El archivo no trae cuentas de ${coLbl(co)}; trae ${[...other].join(', ')}. Elija la compañía correcta.`:'La balanza no tiene filas de cuentas.');
+ if(other.size)return err(`El archivo trae más de una compañía (${[co,...other].join(', ')}). Exporte la balanza de una sola compañía.`);
+ if(bad)return err(`${bad} cuenta(s) no cumplen saldo inicial + movimientos = saldo final. Exporte de nuevo la balanza.`);
+ const datos=bzCompute(co,rows),L=bzLast(y),desc=[];for(let m=1;m<=L;m++)if(Math.abs(datos.m[m].tot)>=0.05)desc.push(MESES[m-1]);
+ const det=await bzGz(rows.filter(r=>r.ini||r.mv.some(v=>v)).map(r=>[r.aid,r.mcu,r.obj,r.sub,r2(r.ini),...r.mv.map(r2)]));
+ B.up={co,y,name:file.name,n:rows.length,datos,det,desc,fy:fy||String(y)};render()}
+function bzVers(co,y){return ((window.__D&&window.__D.BALV)||[]).filter(v=>v.co===co&&v.anio===y).sort((a,b)=>b.version-a.version)}
+function bzPrev(u){if(u.busy)return `<div class="msg" style="margin:10px 0 0">Leyendo ${esc(u.name)}…</div>`;
+ if(u.err)return `<div class="msg err" style="margin:10px 0 0">${esc(u.err)}</div>`;
+ const L=bzLast(u.y),nv=(bzVers(u.co,u.y)[0]?.version||0)+1,can=has('BAL.CARGAR'),cell=v=>v==null?'<td class="num muted">n/a</td>':`<td class="num">${money(v)}</td>`,difc=v=>v==null?'<td class="num muted">n/a</td>':`<td class="num ${Math.abs(v)>=0.005?'neg':''}">${Math.abs(v)<0.005?'-':fmt(v)}</td>`;
+ const rows=[];for(let m=1;m<=L;m++){const pid=`${u.y}-${String(m).padStart(2,'0')}`,x=u.datos.m[m],a=bzActual(u.co,m,u.y),cl=glClosed(u.co,pid);
+  const tds=BZ_MOD.map(([k])=>{const v=x[k]?r2(Object.values(x[k]).reduce((s,n)=>s+n,0)):null;return cell(v)+difc(v==null?null:r2(v-(a[k]||0)))}).join('');
+  rows.push(`<tr><td>${MESES[m-1]}</td><td>${cl?`<span class="badge b-neu" title="Cerrado por ${esc(cl.nombre||'')} el ${esc(fdt(cl.creado))}">Cerrado: se conserva</span>`:'<span class="badge b-ok">Se aplica</span>'}</td><td class="num ${Math.abs(x.tot)>=0.05?'neg':''}">${Math.abs(x.tot)<0.005?'0.00':fmt(x.tot)}</td>${tds}</tr>`)}
+ const ok=!u.desc.length;
+ return `<div class="msg ${ok?'ok':'err'}" style="margin:10px 0 0">${esc(u.name)}: ${esc(coLbl(u.co))}, año ${u.fy}, ${u.n.toLocaleString('es-NI')} cuentas. ${ok?'La balanza cuadra en cero en todos los meses.':'La balanza no cuadra en cero en: '+u.desc.join(', ')+'. Revise el archivo exportado.'} Saldo de cada mes = saldo inicial + movimientos hasta el mes (lógica de la F0902).</div>
+ ${u.datos.mods.length<4?`<p class="muted" style="font-size:13px;margin:6px 0 0">Módulos sin alcance para esta compañía: ${BZ_MOD.filter(([k])=>!u.datos.mods.includes(k)).map(x=>x[1]).join(', ')}${BZ_AFSKIP.has(u.co)?' (Activo Fijo de esta compañía conserva los saldos de JDE hasta validar su mapeo)':''}.</p>`:''}
+ <div class="scroll" style="margin-top:10px"><table class="rtab"><thead><tr class="ghead"><th colspan="3"></th>${BZ_MOD.map(([,t])=>`<th colspan="2" class="grp">${t}${t==='Ventas'?' (mes)':''}</th>`).join('')}</tr>
+ <tr><th>Mes</th><th>Uso</th><th class="num">Cuadre</th>${BZ_MOD.map(()=>'<th class="num">Balanza</th><th class="num difc">Contra saldo actual</th>').join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
+ <p class="muted" style="font-size:13px;margin:6px 0 0">"Contra saldo actual" compara con el saldo que la aplicación tiene hoy; la balanza es la fuente oficial y reemplaza esos saldos en los meses abiertos.</p>
+ ${u.saveErr?`<div class="msg err" style="margin:10px 0 0">${esc(u.saveErr)}</div>`:''}
+ <div class="exits" style="margin-top:10px"><button class="btn primary" data-bz="apply" ${!ok||!can||u.saving?'disabled':''}>${u.saving?'Guardando…':`Aplicar balanza (versión ${nv})`}</button><button class="btn" data-bz="cancel">Cancelar</button></div>`}
+function bzHist(co,y){if(!co)return '<p class="muted">Elija la compañía para ver sus cargas.</p>';const V=bzVers(co,y),U=window.__BALUSE||{};
+ if(!V.length)return `<p class="muted">${esc(coLbl(co))} no tiene balanzas cargadas en ${y}; usa los saldos de JDE cargados en la aplicación.</p>`;
+ return `<div class="scroll"><table class="rtab"><thead><tr><th>Versión</th><th>Archivo</th><th class="num">Cuentas</th><th>Cargada por</th><th>Fecha</th><th>Uso</th></tr></thead><tbody>${V.map(v=>{const ms=(U[v.id]||[]).sort();
+  return `<tr><td>${v.version}</td><td>${esc(v.archivo)}</td><td class="num">${(v.cuentas||0).toLocaleString('es-NI')}</td><td>${esc(v.nombre||'')}</td><td>${esc(fdt(v.creado))}</td><td>${ms.length?'Aplicada en '+ms.map(p=>MESES[+p.slice(5)-1]).join(', '):'<span class="muted">Reemplazada</span>'}</td></tr>`}).join('')}</tbody></table></div>`}
+function bzRules(){return `<details class="fmt" style="margin-top:12px"><summary>Reglas de la carga de balanza y del cierre</summary><ul style="margin:8px 0 0 18px;padding:0;font-size:14px">
+ <li>Fuente oficial del libro mayor: Balanza de comprobación de One View, una compañía por archivo. Saldo de cada mes = saldo inicial + movimientos de los meses hasta el mes (lógica de la F0902); Ventas usa el movimiento del mes.</li>
+ <li>La balanza se puede cargar muchas veces en el mes: cada carga es una versión nueva y la más reciente se aplica a todos los meses abiertos del año.</li>
+ <li>Un mes cerrado conserva la versión vigente al momento del cierre; las cargas posteriores no lo cambian hasta que se reabra.</li>
+ <li>Las compañías sin balanza conservan los saldos de JDE cargados en la aplicación. Activo Fijo de 00090, 00091 y 00092 conserva los saldos de JDE hasta validar su mapeo.</li>
+ <li>Cargar balanza: permiso BAL.CARGAR. Cerrar período: PER.CERRAR o BAL.CARGAR. Reabrir: PER.ABRIR. Se asignan en Administración / Seguridad / Roles y permisos.</li></ul></details>`}
+function vBalz(){const B=S.bz=S.bz||{co:''},y=+S.period.slice(0,4),can=has('BAL.CARGAR'),cos=COMPANIES.filter(c=>c.act!==false&&canSeeCo(c.id));if(B.co&&!cos.some(c=>c.id===B.co))B.co='';
+ if(B.up&&B.up.y&&B.up.y!==y)B.up=null;
+ return `<section class="form">${head('Carga de balanza','GL-BAL','Balanza de comprobación / Carga de balanza')}${periodSelects()}
+ <div class="stepbox"><div class="sbn">1</div><div class="sbc"><h2>Elija la compañía</h2><p class="muted">Se carga una compañía a la vez: la Balanza de comprobación de JD Edwards E1 exportada de One View, año ${y}.</p>
+ <label class="fl">Compañía<select data-bzco><option value="">Seleccione…</option>${cos.map(c=>`<option value="${c.id}" ${c.id===B.co?'selected':''}>${esc(coLbl(c.id))}</option>`).join('')}</select></label></div></div>
+ <div class="stepbox"><div class="sbn">2</div><div class="sbc"><h2>Cargue la balanza y revise</h2>${!can?'<p class="muted">Su rol no tiene el permiso BAL.CARGAR; puede consultar el historial.</p>':B.co?`<label class="fl">Archivo de One View (.xlsx)<input type="file" id="bz-file" accept=".xlsx"></label>`:'<p class="muted">Primero elija la compañía.</p>'}${B.up?bzPrev(B.up):''}</div></div>
+ <div class="stepbox"><div class="sbn">3</div><div class="sbc"><h2>Historial de cargas de ${y}</h2>${bzHist(B.co,y)}</div></div>${bzRules()}</section>`}
+async function bzSave(){const u=S.bz&&S.bz.up,sb=window.__SB;if(!u||!u.datos||u.saving)return;if(!sb){toast('Sin conexión con la base de datos.',1);return}u.saving=1;u.saveErr='';render();
+ const {data:last,error:e0}=await sb.from('balanzas').select('version').eq('co',u.co).eq('anio',u.y).order('version',{ascending:false}).limit(1);
+ if(e0){u.saving=0;u.saveErr='No se pudo consultar la versión: '+e0.message;render();return}
+ const version=((last&&last[0]&&last[0].version)||0)+1;
+ const {error}=await sb.from('balanzas').insert({co:u.co,anio:u.y,version,archivo:u.name,cuentas:u.n,datos:u.datos,detalle:u.det,nombre:(window.__ME&&window.__ME.nombre)||usr(me())});
+ if(error){u.saving=0;u.saveErr='No se pudo guardar la balanza: '+error.message;render();return}
+ await sb.from('bitacora').insert({accion:'Carga de balanza',detalle:{co:u.co,anio:u.y,version,archivo:u.name,cuentas:u.n}});
+ try{log('Carga de balanza',`${coLbl(u.co)} ${u.y}, versión ${version} (${u.name})`);persist()}catch(e){}
+ sessionStorage.setItem('gcp-view','balz');sessionStorage.setItem('gcp-bz',u.co);sessionStorage.setItem('gcp-msg',`Balanza de ${coLbl(u.co)} aplicada (versión ${version}).`);location.reload()}
+/* Cierre de período por compañía */
+let BZ_CIE=(()=>{const o={};((window.__D&&window.__D.CIERRES)||[]).forEach(r=>{if(r.modulo==='GL')(o[r.co]=o[r.co]||{})[r.periodo]=r});return o})();
+function glClosed(co,pid){return (BZ_CIE[co]||{})[pid]||null}
+function bzPerIds(){return PERIODS.filter(p=>!p.base).map(p=>p.id).sort()}
+function firstOpen(co){return bzPerIds().find(id=>!glClosed(co,id))||null}
+function lastClosed(co){const c=bzPerIds().filter(id=>glClosed(co,id));return c.length?c[c.length-1]:null}
+function coLocked(m,co,pid){const r=glClosed(co,pid||S.period);return r?{ts:fdt(r.creado),user:r.nombre||'',mot:r.motivo||''}:null}
+function jdeState(m,co,pid){const cur=firstOpen(co);return {st:cur&&(pid||S.period)>=cur?'abierto':'cerrado',cur}}
+function cierreBox(m){const pid=S.period,cos=modCos(m,pid).filter(co=>canSeeCo(co)).sort((a,b)=>coRank(a)-coRank(b));if(!cos.length)return '';const mon=co=>COMPANIES.find(c=>c.id===co)?.mon||'';
+ const rows=cos.map(co=>{const cl=glClosed(co,pid),cur=firstOpen(co),st=cl?`<span class="badge b-ok" title="Cerrado por ${esc(cl.nombre||'')} el ${esc(fdt(cl.creado))}">Cerrado</span>`:pid===cur?'<span class="badge b-warn">En curso</span>':'<span class="badge b-neu">Abierto</span>',ll=lastLoaded(m,co);
+  return `<tr><td>${esc(coLbl(co))}</td><td>${mon(co)}</td><td>${esc(jdeMes(cur))}</td><td>${st}</td><td>${ll?esc(jdeMes(ll))+(PERIODS.find(p=>p.id===ll)?.base?' (montaje inicial)':''):'<span class="muted">Sin carga</span>'}</td></tr>`}).join('');
+ return `<h3 class="sub" style="margin:16px 0 4px;font-size:15px">Mes en curso y avance de carga por compañía</h3>
+ <p class="muted" style="margin:0 0 6px;font-size:13px">El cierre de período lo registra el Responsable del cierre en Balanza de comprobación / Cierre de período. Un mes cerrado no acepta cargas de auxiliares ni cambia con nuevas balanzas.</p>
+ <div class="scroll"><table class="rtab"><thead><tr><th>Compañía</th><th>Moneda</th><th>Primer mes abierto</th><th>${esc(per().label)}</th><th>Último mes cargado en el auxiliar</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function bzModSt(co,pid){return ['AF','CXC','CXP','SO'].filter(m=>modRecs(m,pid).some(r=>r.co===co)).map(m=>{const c=coCheck(m,co,pid);return {m,c,txt:`${MODT[m]}: auxiliar en ${c.ld} de ${c.n} cuenta(s)${c.df.length?`, ${c.df.length} con diferencia por ${fmt(c.dsum)}`:', sin diferencias'}`,pend:!c.all||c.df.length>0}})}
+function vBalc(){const pid=S.period,p=per(),y=+pid.slice(0,4),cos=COMPANIES.filter(c=>c.act!==false&&canSeeCo(c.id)).map(c=>c.id).sort((a,b)=>coRank(a)-coRank(b)),cl=canLock(),ro=canReopen();
+ const rows=cos.map(co=>{const lc=lastClosed(co),r=lc&&glClosed(co,lc),cur=firstOpen(co),v=bzVers(co,y)[0],c=glClosed(co,pid),mon=COMPANIES.find(x=>x.id===co)?.mon||'';
+  const acts=[];if(!c&&cl&&!p.curso)acts.push(`<button class="btn" data-bz="close" data-co="${co}">Cerrar hasta ${esc(MESES[+pid.slice(5)-1])}</button>`);if(lc&&ro)acts.push(`<button class="btn" data-bz="open" data-co="${co}">Reabrir ${esc(jdeMes(lc))}</button>`);
+  return `<tr><td>${esc(coLbl(co))}</td><td>${mon}</td><td>${lc?esc(jdeMes(lc)):'<span class="muted">Ninguno</span>'}</td><td>${r?esc(r.nombre||'')+', '+esc(fdt(r.creado)):''}</td><td>${esc(jdeMes(cur))}</td><td>${v?`Versión ${v.version}, ${esc(fdt(v.creado))}`:'<span class="muted">Sin balanza (saldos de JDE)</span>'}</td><td>${c?'<span class="badge b-ok">Cerrado</span>':pid===cur?'<span class="badge b-warn">En curso</span>':'<span class="badge b-neu">Abierto</span>'}</td><td>${acts.join(' ')}</td></tr>`}).join('');
+ const any=cl&&!p.curso&&cos.some(co=>!glClosed(co,pid));
+ return `<section class="form">${head('Cierre de período','GL-CIE','Balanza de comprobación / Cierre de período')}${periodSelects()}
+ <div class="msg" style="margin:10px 0 0"><strong>Dónde y quién:</strong> el cierre se registra aquí, por compañía y en orden (no se puede cerrar un mes si el anterior está abierto). Cierran los usuarios con permiso PER.CERRAR o BAL.CARGAR (Administrador y Responsable del cierre); reabren los usuarios con PER.ABRIR (Administrador), solo el último mes cerrado y con motivo. Los permisos se asignan en Administración / Seguridad / Roles y permisos.</div>
+ <p class="muted" style="font-size:13px;margin:8px 0 0">Al cerrar, el mes queda con la versión de balanza vigente en ese momento y no acepta cargas de auxiliares en ningún módulo. ${p.curso?`<strong>${esc(p.label)} está en curso: no se puede cerrar hasta que termine el mes.</strong>`:''}</p>
+ ${any?`<div class="exits" style="margin-top:10px"><button class="btn primary" data-bz="closeall">Cerrar todas las compañías hasta ${esc(p.label)}</button></div>`:''}
+ <div class="scroll" style="margin-top:10px"><table class="rtab"><thead><tr><th>Compañía</th><th>Moneda</th><th>Último mes cerrado</th><th>Cerrado por</th><th>Primer mes abierto</th><th>Balanza vigente ${y}</th><th>${esc(p.label)}</th><th>Acciones</th></tr></thead><tbody>${rows}</tbody></table></div>${bzRules()}</section>`}
+function bzCloseDlg(cos){const pid=S.period,sb=window.__SB;if(!canLock()||per().curso)return;
+ const plan=cos.map(co=>({co,ms:bzPerIds().filter(id=>id<=pid&&!glClosed(co,id))})).filter(x=>x.ms.length);if(!plan.length){toast('No hay meses abiertos por cerrar.',1);return}
+ const st=plan.map(x=>({...x,mods:bzModSt(x.co,pid)})),pend=st.some(x=>x.mods.some(m=>m.pend));
+ const body=`<p style="margin:0 0 6px">Se cerrarán estos meses. Quedan con la balanza vigente hoy y no aceptan cargas hasta que se reabran.</p><ul style="margin:0 0 6px 18px;padding:0">${st.map(x=>`<li><strong>${esc(coLbl(x.co))}</strong>: ${x.ms.map(jdeMes).join(', ')}${x.mods.length?`<br><span class="muted" style="font-size:13px">${esc(per().label)}: ${x.mods.map(m=>esc(m.txt)).join('; ')}</span>`:''}</li>`).join('')}</ul>${pend?'<p style="margin:0">Hay auxiliares pendientes o diferencias: escriba la justificación del cierre.</p>':''}`;
+ confirmDlg({title:`Cerrar período hasta ${esc(per().label)}`,body,ok:'Cerrar',reason:pend}).then(async({ok,reason})=>{if(!ok)return;if(!sb){toast('Sin conexión con la base de datos.',1);return}
+  const nm=(window.__ME&&window.__ME.nombre)||usr(me()),rows=plan.flatMap(x=>x.ms.map(p=>({modulo:'GL',periodo:p,co:x.co,nombre:nm,motivo:reason||null})));
+  const {data,error}=await sb.from('cierres').insert(rows).select('modulo,periodo,co,nombre,motivo,creado');if(error){toast('No se pudo cerrar: '+error.message,1);return}
+  (data&&data.length?data:rows.map(r=>({...r,creado:new Date().toISOString()}))).forEach(r=>{(BZ_CIE[r.co]=BZ_CIE[r.co]||{})[r.periodo]=r});
+  await sb.from('bitacora').insert({accion:'Cierre de período',detalle:{hasta:pid,companias:plan.map(x=>({co:x.co,meses:x.ms})),motivo:reason||null}});
+  try{log('Cierre de período',plan.map(x=>`${x.co}: ${x.ms.join(', ')}`).join('; ')+(reason?'. Justificación: '+reason:''))}catch(e){}
+  toast('Período cerrado.');render()})}
+function bzOpenDlg(co){const lc=lastClosed(co),sb=window.__SB;if(!lc||!canReopen())return;
+ confirmDlg({title:`Reabrir ${esc(jdeMes(lc))}`,body:`<p style="margin:0">${esc(coLbl(co))}: ${esc(jdeMes(lc))} vuelve a aceptar cargas de auxiliares y de balanza. Si hay balanzas cargadas después del cierre, se aplica la más reciente.</p>`,ok:'Reabrir',reason:true}).then(async({ok,reason})=>{if(!ok)return;if(!sb){toast('Sin conexión con la base de datos.',1);return}
+  const {data,error}=await sb.from('cierres').delete().eq('modulo','GL').eq('periodo',lc).eq('co',co).select('periodo');
+  if(error||!data||!data.length){toast('No se pudo reabrir'+(error?': '+error.message:': su usuario no tiene el permiso PER.ABRIR.'),1);return}
+  await sb.from('bitacora').insert({accion:'Reapertura de período',detalle:{co,periodo:lc,motivo:reason}});try{log('Reapertura de período',`${co} ${lc}. Motivo: ${reason}`);persist()}catch(e){}
+  sessionStorage.setItem('gcp-view','balc');sessionStorage.setItem('gcp-msg',`${coLbl(co)}: ${jdeMes(lc)} reabierto.`);location.reload()})}
+/* Origen del libro mayor en pantallas y reportes */
+function balOficial(pid){const b=(window.__BALSRC||{})[pid||S.period];if(!b)return null;const cs=Object.keys(b).filter(canSeeCo).sort();if(!cs.length)return null;const x=b[cs[0]];
+ return {file:cs.length===1?`${x.archivo}, ${cs[0]} versión ${x.v}`:`${cs.length} balanzas de One View: ${cs.join(', ')}`,user:x.nombre,ts:x.f}}
+function glSrcTxt(pid){const jde=`tomados de JDE el ${({'2026-10':'01/12/2026 17:20','2026-11':'04/12/2026 13:49'})[pid]||GL_TS}`,b=(window.__BALSRC||{})[pid];if(!b)return jde;const cs=Object.keys(b).filter(canSeeCo).sort();if(!cs.length)return jde;
+ const rest=COMPANIES.filter(c=>canSeeCo(c.id)&&!b[c.id]).length;return `tomados de la balanza de comprobación de One View (${cs.map(co=>`${co} versión ${b[co].v}, ${b[co].f}`).join('; ')})${rest?`; las demás compañías, ${jde}`:''}`}
+/* Roles y permisos guardados en la base de datos */
+function rpSnap(){const o={};Object.keys(RP).filter(k=>k!=='ADMIN').sort().forEach(k=>o[k]=[...(RP[k]||[])].sort());return o}
+(function rpInit(){const rows=window.__D&&window.__D.RP;if(!rows||!rows.length){window.__RPSYNC=null;return}const by={};rows.forEach(r=>{const k=String(r.rol).toUpperCase();(by[k]=by[k]||[]).push(r.permiso)});Object.keys(RP).filter(k=>k!=='ADMIN').forEach(k=>{RP[k]=by[k]||[]});Object.keys(by).forEach(k=>{RP[k]=by[k]});window.__RPSYNC=JSON.stringify(rpSnap())})();
+let bzRpT=null;
+async function rpSync(){const sb=window.__SB;if(!sb||!isAdmin())return;const cur=rpSnap(),js=JSON.stringify(cur);if(js===window.__RPSYNC)return;const old=JSON.parse(window.__RPSYNC||'{}');
+ const ch=Object.keys({...cur,...old}).filter(k=>JSON.stringify(cur[k]||[])!==JSON.stringify(old[k]||[]));
+ for(const k of ch){const rol=k.toLowerCase();const {error:e1}=await sb.from('rol_permisos').delete().eq('rol',rol);if(e1){toast('No se pudieron guardar los permisos en la base de datos: '+e1.message,1);return}
+  if((cur[k]||[]).length){const {error:e2}=await sb.from('rol_permisos').insert(cur[k].map(p=>({rol,permiso:p})));if(e2){toast('No se pudieron guardar los permisos en la base de datos: '+e2.message,1);return}}}
+ window.__RPSYNC=js;sb.from('bitacora').insert({accion:'Roles y permisos',detalle:{roles:ch}})}
+const _bzPersist=persist;persist=function(){_bzPersist.apply(this,arguments);if(!window.__SB)return;try{if(!isAdmin())return}catch(e){return}clearTimeout(bzRpT);bzRpT=setTimeout(rpSync,800)};
+/* Menú: Balanza de comprobación al mismo nivel de Módulos Contables */
+(function mnuBal(){SCREENS.push(['balz','Carga de balanza'],['balc','Cierre de período']);if(JSON.stringify(MENU).includes("'balz'")||JSON.stringify(MENU).includes('"balz"'))return;const i=MENU.findIndex(n=>n.t==='Módulos Contables');MENU.splice(i+1,0,{t:'Balanza de comprobación',c:[{v:'balz',t:'Carga de balanza'},{v:'balc',t:'Cierre de período'}]});mnIds(MENU);try{persist()}catch(e){}})();
+function bindBz(){const f=$('#bz-file');if(f)f.onchange=()=>{if(f.files[0])bzRead(f.files[0])}}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.matches&&t.matches('[data-bzco]')){S.bz={co:t.value};render()}});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bz]');if(!t||t.disabled)return;const a=t.dataset.bz;
+ if(a==='apply'){const u=S.bz&&S.bz.up;if(!u||!u.datos)return;const L=bzLast(u.y),cl=[];for(let m=1;m<=L;m++)if(glClosed(u.co,`${u.y}-${String(m).padStart(2,'0')}`))cl.push(MESES[m-1]);
+  confirmDlg({title:'Aplicar balanza',body:`<p style="margin:0">${esc(coLbl(u.co))}, año ${u.y}: la balanza ${esc(u.name)} queda como versión nueva y reemplaza los saldos del libro mayor de los meses abiertos en Activo Fijo, Cuentas por Cobrar, Cuentas por Pagar y Ventas.${cl.length?` Los meses cerrados (${cl.join(', ')}) se conservan.`:''}</p>`,ok:'Aplicar'}).then(({ok})=>{if(ok)bzSave()})}
+ else if(a==='cancel'){if(S.bz)S.bz.up=null;render()}
+ else if(a==='close')bzCloseDlg([t.dataset.co]);
+ else if(a==='closeall')bzCloseDlg(COMPANIES.filter(c=>c.act!==false&&canSeeCo(c.id)).map(c=>c.id));
+ else if(a==='open')bzOpenDlg(t.dataset.co)});
+(function bzBoot(){const v=sessionStorage.getItem('gcp-bz');if(v){S.bz={co:v};sessionStorage.removeItem('gcp-bz')}const m=sessionStorage.getItem('gcp-msg');if(m){sessionStorage.removeItem('gcp-msg');setTimeout(()=>toast(m),300)}})();
+
+if(window.__ME){S.user=window.__ME.id;S.navOpen={};S.recent=[];S.loginAt=Date.now();S.lastAct=Date.now();resetFilters();S.login={mode:'signin'};S.view=sessionStorage.getItem('gcp-view')||firstView();sessionStorage.removeItem('gcp-view');S.sel=null;S.up=null}
 renderAll();
 (async()=>{if(!window.claude||!window.claude.use)return;
  const[dl,sm]=await Promise.all([claude.use('downloads').catch(()=>null),claude.use('sample').catch(()=>null)]);
@@ -2370,7 +2536,7 @@ renderAll();
 (function(){
 const SB_URL='https://ydtupnvnreuoxlewlouf.supabase.co',SB_KEY='sb_publishable_GPWAeVWr68Pvep2KQmu8cA_Pnlar7d6';
 const DS=['REALG','REAL_AR','REAL_AP','PEC','REAL_SO','TRASP','JDE_F0010','OPP_CXC'];
-const ROL={admin:'ADMIN',preparador:'PREPARADOR',consulta:'CONSULTA'};
+const ROL={admin:'ADMIN',preparador:'PREPARADOR',consulta:'CONSULTA',cierre:'CIERRE'};
 const box=document.getElementById('cloud');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(!window.supabase||!window.supabase.createClient){box.innerHTML='<div class="cl-card"><div class="cl-brand">Conciliador financiero GCP</div><p class="cl-msg cl-err">No se pudo cargar el componente de inicio de sesión. Revise su conexión a internet y recargue la página.</p></div>';return}
@@ -2404,6 +2570,35 @@ function vUpload(me,nota){
    if(error){st.className='cl-msg cl-err';st.textContent='No se pudo cargar: '+error.message;fi.disabled=false;up.disabled=false;return}}
   await sb.from('bitacora').insert({accion:'Carga de saldos JDE',detalle:{registros:filas.length,generado:pkg.generado||null,origen:pkg.origen||null}});
   st.className='cl-msg cl-ok';st.textContent='Saldos cargados: '+filas.length+' registros.'}}
+
+/* Balanzas de One View (v103): versión vigente por compañía y mes, respetando el cierre de período */
+function r2(n){return Math.round(n*100)/100}
+async function balanzas(D){
+ const [a,b,c]=await Promise.all([sb.from('rol_permisos').select('rol,permiso'),sb.from('cierres').select('modulo,periodo,co,nombre,motivo,creado'),sb.from('balanzas').select('id,co,anio,version,archivo,cuentas,nombre,creado').order('co').order('version')]);
+ if(a.error||b.error||c.error)throw new Error('balanzas');
+ D.RP=a.data||[];D.CIERRES=b.data||[];D.BALV=c.data||[];window.__BALSRC={};window.__BALUSE={};
+ const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,pick=[],by={};
+ D.BALV.forEach(v=>{(by[v.co+'|'+v.anio]=by[v.co+'|'+v.anio]||[]).push(v)});
+ Object.values(by).forEach(vs=>{vs.sort((x,y)=>new Date(x.creado)-new Date(y.creado));const co=vs[0].co,y=vs[0].anio,L=y<cy?12:y===cy?cm:0;
+  for(let m=1;m<=L;m++){const pid=y+'-'+String(m).padStart(2,'0'),cl=D.CIERRES.find(r=>r.modulo==='GL'&&r.co===co&&r.periodo===pid),cand=cl?vs.filter(v=>new Date(v.creado)<=new Date(cl.creado)):vs;
+   if(cand.length)pick.push({v:cand[cand.length-1],m,pid})}});
+ const ids=[...new Set(pick.map(x=>x.v.id))],dat={};
+ for(let i=0;i<ids.length;i+=10){const {data,error}=await sb.from('balanzas').select('id,datos').in('id',ids.slice(i,i+10));if(error)throw new Error('balanzas');(data||[]).forEach(r=>dat[r.id]=r.datos)}
+ const fdt=iso=>{const d=new Date(iso),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())};
+ const iniDone={};
+ pick.forEach(({v,m,pid})=>{const d=dat[v.id];if(!d||!d.m||!d.m[m])return;const x=d.m[m],co=v.co;
+  if(v.anio===2026&&!iniDone[co]&&d.ini){iniDone[co]=1;
+   if(d.ini.AF&&D.REALG.D[co]){const G=D.REALG.D[co];Object.keys(d.ini.AF).forEach(g=>{if(!G[g])G[g]=[0,[],[]];G[g][0]=d.ini.AF[g]})}
+   if(d.ini.CXC){(D.REAL_AR.gl['2025-12']=D.REAL_AR.gl['2025-12']||{})[co]=Object.assign({},d.ini.CXC)}
+   if(d.ini.CXP){(D.REAL_AP.gl['2025-12']=D.REAL_AP.gl['2025-12']||{})[co]=Object.assign({},d.ini.CXP)}}
+  if(x.AF&&D.REALG.D[co]){const G=D.REALG.D[co];new Set([...Object.keys(G),...Object.keys(x.AF)]).forEach(g=>{if(!G[g])G[g]=[0,[],[]];const gl=G[g][1];while(gl.length<m)gl.push(null);gl[m-1]=x.AF[g]||0})}
+  if(x.CXC)(D.REAL_AR.gl[pid]=D.REAL_AR.gl[pid]||{})[co]=Object.assign({},x.CXC);
+  if(x.CXP)(D.REAL_AP.gl[pid]=D.REAL_AP.gl[pid]||{})[co]=Object.assign({},x.CXP);
+  if(x.SO){const R=D.REAL_SO;(R.gl[pid]=R.gl[pid]||{})[co]=Object.assign({},x.SO);if(typeof R.ts!=='object'||!R.ts)R.ts={};(R.ts[pid]=R.ts[pid]||{})[co]='balanza de comprobación de One View, versión '+v.version+' ('+fdt(v.creado)+')';
+   const have=new Set((R.acc||[]).map(a=>a[0]));Object.keys(x.SO).forEach(un=>{if(!have.has(un)){R.acc.push([un,'','','','']);have.add(un)}});
+   const DC=((R.dct||{})[pid]||{})[co];if(DC)Object.keys(DC).forEach(un=>{const t=DC[un].reduce((s,z)=>s+z[2],0),g=x.SO[un]||0;if(Math.abs(t-g)>=0.005&&Math.abs(-t-g)>=0.005)delete DC[un]})}
+  (window.__BALSRC[pid]=window.__BALSRC[pid]||{})[co]={v:v.version,archivo:v.archivo,nombre:v.nombre||'',f:fdt(v.creado)};
+  (window.__BALUSE[v.id]=window.__BALUSE[v.id]||[]).push(pid)})}
 async function start(){
  const {data:{session}}=await sb.auth.getSession();if(!session)return vLogin('');
  card('<p class="cl-sub">Cargando datos…</p>');
@@ -2419,6 +2614,7 @@ async function start(){
  const D={};DS.forEach(d=>{const base=rows.find(r=>r.dataset===d&&r.co==='*');if(!base)return;let o=JSON.parse(JSON.stringify(base.datos));
   rows.filter(r=>r.dataset===d&&r.co!=='*').sort((a,b)=>a.co.localeCompare(b.co)).forEach(r=>{o=merge(o,r.datos)});D[d]=o});
  const falt=DS.filter(d=>!(d in D));if(falt.length)return me.rol==='admin'?vUpload(me,'Faltan datos: '+falt.join(', ')+'. Cargue de nuevo el paquete de saldos.'):vMsg('Los saldos están incompletos. Avise al administrador.',true);
+ try{await balanzas(D)}catch(e){return vMsg('No se pudieron leer las balanzas y cierres de período. Intente de nuevo en unos minutos.',true)}
  window.__D=D;
  window.__ME={id:me.usuario,nombre:me.nombre||me.usuario,correo:me.correo,rol:ROL[me.rol]||'CONSULTA',cos:me.rol==='admin'?[]:[...new Set((cos||[]).map(x=>x.co))].sort()};
  box.hidden=true;box.innerHTML='';
